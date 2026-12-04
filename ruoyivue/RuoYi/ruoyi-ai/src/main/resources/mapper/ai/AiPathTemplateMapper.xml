@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ai.mapper.AiPathTemplateMapper">
+
+    <resultMap type="AiPathTemplate" id="AiPathTemplateResult">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="stepsJson" column="steps_json"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <select id="selectTemplateList" parameterType="AiPathTemplate" resultMap="AiPathTemplateResult">
+        select id, name, steps_json, create_by, create_time, update_by, update_time from ai_path_template
+        <where>
+            <if test="name != null and name != ''">and name like concat('%', #{name}, '%')</if>
+        </where>
+        order by id desc
+    </select>
+
+    <select id="selectTemplateById" parameterType="Long" resultMap="AiPathTemplateResult">
+        select id, name, steps_json, create_by, create_time, update_by, update_time from ai_path_template where id = #{id}
+    </select>
+
+    <insert id="insertTemplate" parameterType="AiPathTemplate" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_path_template (name, steps_json, create_by, create_time)
+        values (#{name}, #{stepsJson}, #{createBy}, sysdate())
+    </insert>
+
+    <update id="updateTemplate" parameterType="AiPathTemplate">
+        update ai_path_template set name = #{name}, steps_json = #{stepsJson}, update_time = sysdate() where id = #{id}
+    </update>
+
+    <delete id="deleteTemplateById" parameterType="Long">
+        delete from ai_path_template where id = #{id}
+    </delete>
+
+</mapper>

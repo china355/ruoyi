@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ai.mapper.AiChatMapper">
+
+    <resultMap type="AiChatSession" id="AiChatSessionResult">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="sessionKey" column="session_key"/>
+        <result property="title" column="title"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <resultMap type="AiChatMessage" id="AiChatMessageResult">
+        <id property="id" column="id"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="role" column="role"/>
+        <result property="content" column="content"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <select id="selectSessionByKey" resultMap="AiChatSessionResult">
+        select id, user_id, session_key, title, create_time
+        from ai_chat_session where user_id = #{userId} and session_key = #{sessionKey}
+    </select>
+
+    <select id="selectSessionById" parameterType="Long" resultMap="AiChatSessionResult">
+        select id, user_id, session_key, title, create_time from ai_chat_session where id = #{id}
+    </select>
+
+    <insert id="insertSession" parameterType="AiChatSession" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_chat_session (user_id, session_key, title, create_time)
+        values (#{userId}, #{sessionKey}, #{title}, sysdate())
+    </insert>
+
+    <update id="updateSession" parameterType="AiChatSession">
+        update ai_chat_session set title = #{title} where id = #{id}
+    </update>
+
+    <select id="selectSessionsByUserId" parameterType="Long" resultMap="AiChatSessionResult">
+        select id, user_id, session_key, title, create_time
+        from ai_chat_session where user_id = #{userId} order by id desc
+    </select>
+
+    <insert id="insertMessage" parameterType="AiChatMessage" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_chat_message (session_id, role, content, create_time)
+        values (#{sessionId}, #{role}, #{content}, sysdate())
+    </insert>
+
+    <select id="selectMessagesBySessionId" parameterType="Long" resultMap="AiChatMessageResult">
+        select id, session_id, role, content, create_time
+        from ai_chat_message where session_id = #{sessionId} order by id asc
+    </select>
+
+</mapper>

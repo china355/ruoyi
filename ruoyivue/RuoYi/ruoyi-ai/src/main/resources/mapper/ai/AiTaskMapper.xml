@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ai.mapper.AiTaskMapper">
+
+    <resultMap type="AiGenerateTask" id="AiGenerateTaskResult">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="resourceType" column="resource_type"/>
+        <result property="pointId" column="point_id"/>
+        <result property="pointName" column="point_name"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="paramJson" column="param_json"/>
+        <result property="status" column="status"/>
+        <result property="progress" column="progress"/>
+        <result property="errorMsg" column="error_msg"/>
+        <result property="resourceId" column="resource_id"/>
+        <result property="retryCount" column="retry_count"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap type="AiResource" id="AiResourceResult">
+        <id property="id" column="id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="resourceType" column="resource_type"/>
+        <result property="pointId" column="point_id"/>
+        <result property="pointName" column="point_name"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="auditStatus" column="audit_status"/>
+        <result property="publishStatus" column="publish_status"/>
+        <result property="auditReason" column="audit_reason"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <insert id="insertTask" parameterType="AiGenerateTask" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_generate_task (user_id, resource_type, point_id, difficulty, param_json, status, progress, retry_count, create_by, create_time)
+        values (#{userId}, #{resourceType}, #{pointId}, #{difficulty}, #{paramJson}, #{status}, #{progress}, #{retryCount}, #{createBy}, sysdate())
+    </insert>
+
+    <select id="selectTaskById" parameterType="Long" resultMap="AiGenerateTaskResult">
+        select t.id, t.user_id, t.resource_type, t.point_id, p.name as point_name, t.difficulty, t.param_json,
+               t.status, t.progress, t.error_msg, t.resource_id, t.retry_count, t.create_by, t.create_time, t.update_by, t.update_time
+        from ai_generate_task t left join ai_knowledge_point p on t.point_id = p.id
+        where t.id = #{id}
+    </select>
+
+    <select id="selectTaskList" parameterType="AiGenerateTask" resultMap="AiGenerateTaskResult">
+        select t.id, t.user_id, t.resource_type, t.point_id, p.name as point_name, t.difficulty, t.param_json,
+               t.status, t.progress, t.error_msg, t.resource_id, t.retry_count, t.create_by, t.create_time, t.update_by, t.update_time
+        from ai_generate_task t left join ai_knowledge_point p on t.point_id = p.id
+        <where>
+            <if test="userId != null">and t.user_id = #{userId}</if>
+            <if test="resourceType != null and resourceType != ''">and t.resource_type = #{resourceType}</if>
+            <if test="status != null and status != ''">and t.status = #{status}</if>
+        </where>
+        order by t.id desc
+    </select>
+
+    <update id="updateTask" parameterType="AiGenerateTask">
+        update ai_generate_task
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="progress != null">progress = #{progress},</if>
+            <if test="errorMsg != null">error_msg = #{errorMsg},</if>
+            <if test="resourceId != null">resource_id = #{resourceId},</if>
+            <if test="retryCount != null">retry_count = #{retryCount},</if>
+            update_time = sysdate()
+        </set>
+        where id = #{id}
+    </update>
+
+    <insert id="insertResource" parameterType="AiResource" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_resource (task_id, user_id, resource_type, point_id, title, content, audit_status, publish_status, create_by, create_time)
+        values (#{taskId}, #{userId}, #{resourceType}, #{pointId}, #{title}, #{content}, #{auditStatus}, #{publishStatus}, #{createBy}, sysdate())
+    </insert>
+
+    <select id="selectResourceById" parameterType="Long" resultMap="AiResourceResult">
+        select r.id, r.task_id, r.user_id, r.resource_type, r.point_id, p.name as point_name, r.title, r.content,
+               r.audit_status, r.publish_status, r.audit_reason, r.create_by, r.create_time, r.update_by, r.update_time
+        from ai_resource r left join ai_knowledge_point p on r.point_id = p.id
+        where r.id = #{id}
+    </select>
+
+    <select id="selectResourceList" parameterType="AiResource" resultMap="AiResourceResult">
+        select r.id, r.task_id, r.user_id, r.resource_type, r.point_id, p.name as point_name, r.title, r.content,
+               r.audit_status, r.publish_status, r.audit_reason, r.create_by, r.create_time, r.update_by, r.update_time
+        from ai_resource r left join ai_knowledge_point p on r.point_id = p.id
+        <where>
+            <if test="userId != null">and r.user_id = #{userId}</if>
+            <if test="resourceType != null and resourceType != ''">and r.resource_type = #{resourceType}</if>
+            <if test="auditStatus != null and auditStatus != ''">and r.audit_status = #{auditStatus}</if>
+            <if test="publishStatus != null and publishStatus != ''">and r.publish_status = #{publishStatus}</if>
+            <if test="title != null and title != ''">and r.title like concat('%', #{title}, '%')</if>
+        </where>
+        order by r.id desc
+    </select>
+
+    <select id="selectAuditList" parameterType="AiResource" resultMap="AiResourceResult">
+        select r.id, r.task_id, r.user_id, r.resource_type, r.point_id, p.name as point_name, r.title, r.content,
+               r.audit_status, r.publish_status, r.audit_reason, r.create_by, r.create_time, r.update_by, r.update_time
+        from ai_resource r left join ai_knowledge_point p on r.point_id = p.id
+        where r.audit_status = 'PENDING'
+        <if test="resourceType != null and resourceType != ''">and r.resource_type = #{resourceType}</if>
+        order by r.id asc
+    </select>
+
+    <update id="updateResource" parameterType="AiResource">
+        update ai_resource
+        <set>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+            <if test="publishStatus != null">publish_status = #{publishStatus},</if>
+            <if test="auditReason != null">audit_reason = #{auditReason},</if>
+            update_time = sysdate()
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteResourceById" parameterType="Long">
+        delete from ai_resource where id = #{id}
+    </delete>
+
+    <select id="selectPublishedByPointId" parameterType="Long" resultMap="AiResourceResult">
+        select r.id, r.task_id, r.user_id, r.resource_type, r.point_id, p.name as point_name, r.title, r.content,
+               r.audit_status, r.publish_status, r.audit_reason, r.create_by, r.create_time, r.update_by, r.update_time
+        from ai_resource r left join ai_knowledge_point p on r.point_id = p.id
+        where r.point_id = #{pointId} and r.audit_status = 'APPROVED' and r.publish_status = '1'
+        order by r.id desc
+    </select>
+
+    <select id="countTaskByStatus" parameterType="String" resultType="int">
+        select count(*) from ai_generate_task where status = #{status}
+    </select>
+
+</mapper>

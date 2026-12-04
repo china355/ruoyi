@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ai.mapper.AiQuestionMapper">
+
+    <resultMap type="AiQuestion" id="AiQuestionResult">
+        <id property="id" column="id"/>
+        <result property="pointId" column="point_id"/>
+        <result property="pointName" column="point_name"/>
+        <result property="type" column="type"/>
+        <result property="stem" column="stem"/>
+        <result property="optionsJson" column="options_json"/>
+        <result property="answer" column="answer"/>
+        <result property="analysis" column="analysis"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap type="AiPracticeRecord" id="AiPracticeRecordResult">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="paperId" column="paper_id"/>
+        <result property="score" column="score"/>
+        <result property="total" column="total"/>
+        <result property="detailJson" column="detail_json"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <resultMap type="AiMistake" id="AiMistakeResult">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="questionId" column="question_id"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <association property="question" javaType="AiQuestion" resultMap="AiQuestionResult" columnPrefix="q_"/>
+    </resultMap>
+
+    <select id="selectQuestionList" parameterType="AiQuestion" resultMap="AiQuestionResult">
+        select q.id, q.point_id, p.name as point_name, q.type, q.stem, q.options_json, q.answer, q.analysis,
+               q.difficulty, q.create_by, q.create_time, q.update_by, q.update_time
+        from ai_question q left join ai_knowledge_point p on q.point_id = p.id
+        <where>
+            <if test="pointId != null">and q.point_id = #{pointId}</if>
+            <if test="type != null and type != ''">and q.type = #{type}</if>
+            <if test="difficulty != null">and q.difficulty = #{difficulty}</if>
+            <if test="stem != null and stem != ''">and q.stem like concat('%', #{stem}, '%')</if>
+        </where>
+        order by q.id desc
+    </select>
+
+    <select id="selectQuestionById" parameterType="Long" resultMap="AiQuestionResult">
+        select q.id, q.point_id, p.name as point_name, q.type, q.stem, q.options_json, q.answer, q.analysis,
+               q.difficulty, q.create_by, q.create_time, q.update_by, q.update_time
+        from ai_question q left join ai_knowledge_point p on q.point_id = p.id
+        where q.id = #{id}
+    </select>
+
+    <insert id="insertQuestion" parameterType="AiQuestion" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_question (point_id, type, stem, options_json, answer, analysis, difficulty, create_by, create_time)
+        values (#{pointId}, #{type}, #{stem}, #{optionsJson}, #{answer}, #{analysis}, #{difficulty}, #{createBy}, sysdate())
+    </insert>
+
+    <update id="updateQuestion" parameterType="AiQuestion">
+        update ai_question set point_id = #{pointId}, type = #{type}, stem = #{stem}, options_json = #{optionsJson},
+               answer = #{answer}, analysis = #{analysis}, difficulty = #{difficulty}, update_time = sysdate()
+        where id = #{id}
+    </update>
+
+    <delete id="deleteQuestionById" parameterType="Long">
+        delete from ai_question where id = #{id}
+    </delete>
+
+    <select id="selectRandomByPoints" resultMap="AiQuestionResult">
+        select q.id, q.point_id, p.name as point_name, q.type, q.stem, q.options_json, q.answer, q.analysis,
+               q.difficulty, q.create_by, q.create_time, q.update_by, q.update_time
+        from ai_question q left join ai_knowledge_point p on q.point_id = p.id
+        where q.point_id in
+        <foreach collection="pointIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        <if test="difficulty != null">and q.difficulty = #{difficulty}</if>
+        order by rand() limit #{count}
+    </select>
+
+    <insert id="insertPracticeRecord" parameterType="AiPracticeRecord" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_practice_record (user_id, paper_id, score, total, detail_json, create_time)
+        values (#{userId}, #{paperId}, #{score}, #{total}, #{detailJson}, sysdate())
+    </insert>
+
+    <select id="selectPracticeRecordsByUserId" parameterType="Long" resultMap="AiPracticeRecordResult">
+        select id, user_id, paper_id, score, total, detail_json, create_time
+        from ai_practice_record where user_id = #{userId} order by id desc
+    </select>
+
+    <insert id="insertMistake" parameterType="AiMistake" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_mistake (user_id, question_id, status, create_time)
+        values (#{userId}, #{questionId}, #{status}, sysdate())
+    </insert>
+
+    <select id="selectMistakeList" parameterType="AiMistake" resultMap="AiMistakeResult">
+        select m.id, m.user_id, m.question_id, m.status, m.create_time,
+               q.id as q_id, q.point_id as q_point_id, q.type as q_type, q.stem as q_stem,
+               q.options_json as q_options_json, q.answer as q_answer, q.analysis as q_analysis, q.difficulty as q_difficulty
+        from ai_mistake m left join ai_question q on m.question_id = q.id
+        <where>
+            <if test="userId != null">and m.user_id = #{userId}</if>
+            <if test="status != null and status != ''">and m.status = #{status}</if>
+        </where>
+        order by m.id desc
+    </select>
+
+    <select id="selectMistakeById" parameterType="Long" resultMap="AiMistakeResult">
+        select m.id, m.user_id, m.question_id, m.status, m.create_time,
+               q.id as q_id, q.point_id as q_point_id, q.type as q_type, q.stem as q_stem,
+               q.options_json as q_options_json, q.answer as q_answer, q.analysis as q_analysis, q.difficulty as q_difficulty
+        from ai_mistake m left join ai_question q on m.question_id = q.id
+        where m.id = #{id}
+    </select>
+
+    <update id="updateMistake" parameterType="AiMistake">
+        update ai_mistake set status = #{status} where id = #{id}
+    </update>
+
+</mapper>

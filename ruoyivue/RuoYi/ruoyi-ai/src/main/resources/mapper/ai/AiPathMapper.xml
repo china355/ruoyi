@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ai.mapper.AiPathMapper">
+
+    <resultMap type="AiLearningPath" id="AiLearningPathResult">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="title" column="title"/>
+        <result property="progress" column="progress"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap type="AiPathStep" id="AiPathStepResult">
+        <id property="id" column="id"/>
+        <result property="pathId" column="path_id"/>
+        <result property="title" column="title"/>
+        <result property="pointId" column="point_id"/>
+        <result property="pointName" column="point_name"/>
+        <result property="resourceId" column="resource_id"/>
+        <result property="orderNum" column="order_num"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <insert id="insertPath" parameterType="AiLearningPath" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_learning_path (user_id, title, progress, create_by, create_time)
+        values (#{userId}, #{title}, #{progress}, #{createBy}, sysdate())
+    </insert>
+
+    <insert id="insertStep" parameterType="AiPathStep" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_path_step (path_id, title, point_id, resource_id, order_num, status, create_time)
+        values (#{pathId}, #{title}, #{pointId}, #{resourceId}, #{orderNum}, #{status}, sysdate())
+    </insert>
+
+    <select id="selectLatestPathByUserId" parameterType="Long" resultMap="AiLearningPathResult">
+        select id, user_id, title, progress, create_by, create_time, update_by, update_time
+        from ai_learning_path where user_id = #{userId} order by id desc limit 1
+    </select>
+
+    <select id="selectStepsByPathId" parameterType="Long" resultMap="AiPathStepResult">
+        select s.id, s.path_id, s.title, s.point_id, p.name as point_name, s.resource_id, s.order_num, s.status, s.create_time
+        from ai_path_step s left join ai_knowledge_point p on s.point_id = p.id
+        where s.path_id = #{pathId} order by s.order_num, s.id
+    </select>
+
+    <select id="selectStepById" parameterType="Long" resultMap="AiPathStepResult">
+        select s.id, s.path_id, s.title, s.point_id, p.name as point_name, s.resource_id, s.order_num, s.status, s.create_time
+        from ai_path_step s left join ai_knowledge_point p on s.point_id = p.id
+        where s.id = #{id}
+    </select>
+
+    <update id="updateStep" parameterType="AiPathStep">
+        update ai_path_step set status = #{status} where id = #{id}
+    </update>
+
+    <update id="updatePath" parameterType="AiLearningPath">
+        update ai_learning_path set progress = #{progress}, update_time = sysdate() where id = #{id}
+    </update>
+
+</mapper>

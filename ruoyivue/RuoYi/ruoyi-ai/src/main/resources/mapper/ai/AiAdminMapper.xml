@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ai.mapper.AiAdminMapper">
+
+    <resultMap type="AiAgentConfig" id="AiAgentConfigResult">
+        <id property="id" column="id"/>
+        <result property="agentCode" column="agent_code"/>
+        <result property="agentName" column="agent_name"/>
+        <result property="duty" column="duty"/>
+        <result property="enabled" column="enabled"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap type="AiPromptTemplate" id="AiPromptTemplateResult">
+        <id property="id" column="id"/>
+        <result property="agentCode" column="agent_code"/>
+        <result property="content" column="content"/>
+        <result property="version" column="version"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap type="AiModelConfig" id="AiModelConfigResult">
+        <id property="id" column="id"/>
+        <result property="model" column="model"/>
+        <result property="temperature" column="temperature"/>
+        <result property="maxTokens" column="max_tokens"/>
+        <result property="timeoutSeconds" column="timeout_seconds"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap type="AiApiCallLog" id="AiApiCallLogResult">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="model" column="model"/>
+        <result property="tokens" column="tokens"/>
+        <result property="durationMs" column="duration_ms"/>
+        <result property="status" column="status"/>
+        <result property="cost" column="cost"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <resultMap type="AiFeedback" id="AiFeedbackResult">
+        <id property="id" column="id"/>
+        <result property="resourceId" column="resource_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="rating" column="rating"/>
+        <result property="comment" column="comment"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <select id="selectAgentList" parameterType="AiAgentConfig" resultMap="AiAgentConfigResult">
+        select id, agent_code, agent_name, duty, enabled, create_by, create_time, update_by, update_time
+        from ai_agent_config
+        <where>
+            <if test="agentName != null and agentName != ''">and agent_name like concat('%', #{agentName}, '%')</if>
+            <if test="enabled != null and enabled != ''">and enabled = #{enabled}</if>
+        </where>
+        order by id
+    </select>
+
+    <select id="selectAgentById" parameterType="Long" resultMap="AiAgentConfigResult">
+        select id, agent_code, agent_name, duty, enabled, create_by, create_time, update_by, update_time
+        from ai_agent_config where id = #{id}
+    </select>
+
+    <select id="selectAgentByCode" parameterType="String" resultMap="AiAgentConfigResult">
+        select id, agent_code, agent_name, duty, enabled, create_by, create_time, update_by, update_time
+        from ai_agent_config where agent_code = #{agentCode}
+    </select>
+
+    <insert id="insertAgent" parameterType="AiAgentConfig" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_agent_config (agent_code, agent_name, duty, enabled, create_by, create_time)
+        values (#{agentCode}, #{agentName}, #{duty}, #{enabled}, #{createBy}, sysdate())
+    </insert>
+
+    <update id="updateAgent" parameterType="AiAgentConfig">
+        update ai_agent_config set agent_name = #{agentName}, duty = #{duty}, enabled = #{enabled}, update_time = sysdate()
+        where id = #{id}
+    </update>
+
+    <delete id="deleteAgentById" parameterType="Long">
+        delete from ai_agent_config where id = #{id}
+    </delete>
+
+    <select id="selectPromptList" parameterType="AiPromptTemplate" resultMap="AiPromptTemplateResult">
+        select id, agent_code, content, version, create_by, create_time, update_by, update_time
+        from ai_prompt_template
+        <where>
+            <if test="agentCode != null and agentCode != ''">and agent_code = #{agentCode}</if>
+        </where>
+        order by agent_code, version desc
+    </select>
+
+    <select id="selectPromptById" parameterType="Long" resultMap="AiPromptTemplateResult">
+        select id, agent_code, content, version, create_by, create_time, update_by, update_time
+        from ai_prompt_template where id = #{id}
+    </select>
+
+    <select id="selectLatestPromptByCode" parameterType="String" resultMap="AiPromptTemplateResult">
+        select id, agent_code, content, version, create_by, create_time, update_by, update_time
+        from ai_prompt_template where agent_code = #{agentCode} order by version desc, id desc limit 1
+    </select>
+
+    <insert id="insertPrompt" parameterType="AiPromptTemplate" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_prompt_template (agent_code, content, version, create_by, create_time)
+        values (#{agentCode}, #{content}, #{version}, #{createBy}, sysdate())
+    </insert>
+
+    <update id="updatePrompt" parameterType="AiPromptTemplate">
+        update ai_prompt_template set agent_code = #{agentCode}, content = #{content}, version = #{version}, update_time = sysdate()
+        where id = #{id}
+    </update>
+
+    <delete id="deletePromptById" parameterType="Long">
+        delete from ai_prompt_template where id = #{id}
+    </delete>
+
+    <select id="selectModelConfig" resultMap="AiModelConfigResult">
+        select id, model, temperature, max_tokens, timeout_seconds, create_by, create_time, update_by, update_time
+        from ai_model_config order by id limit 1
+    </select>
+
+    <update id="updateModelConfig" parameterType="AiModelConfig">
+        update ai_model_config set model = #{model}, temperature = #{temperature}, max_tokens = #{maxTokens},
+               timeout_seconds = #{timeoutSeconds}, update_time = sysdate()
+        where id = #{id}
+    </update>
+
+    <insert id="insertApiCallLog" parameterType="AiApiCallLog" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_api_call_log (user_id, model, tokens, duration_ms, status, cost, create_time)
+        values (#{userId}, #{model}, #{tokens}, #{durationMs}, #{status}, #{cost}, sysdate())
+    </insert>
+
+    <select id="selectApiCallLogList" parameterType="AiApiCallLog" resultMap="AiApiCallLogResult">
+        select id, user_id, model, tokens, duration_ms, status, cost, create_time from ai_api_call_log
+        <where>
+            <if test="model != null and model != ''">and model = #{model}</if>
+            <if test="status != null and status != ''">and status = #{status}</if>
+        </where>
+        order by id desc
+    </select>
+
+    <select id="selectApiCallSummary" resultType="map">
+        select count(*) as totalCalls, coalesce(sum(tokens), 0) as totalTokens,
+               coalesce(sum(cost), 0) as totalCost,
+               coalesce(sum(case when status = 'FAILED' then 1 else 0 end), 0) as failCount
+        from ai_api_call_log
+    </select>
+
+    <insert id="insertFeedback" parameterType="AiFeedback" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_feedback (resource_id, user_id, rating, comment, create_time)
+        values (#{resourceId}, #{userId}, #{rating}, #{comment}, sysdate())
+    </insert>
+
+    <select id="selectFeedbackByResourceId" parameterType="Long" resultMap="AiFeedbackResult">
+        select id, resource_id, user_id, rating, comment, create_time
+        from ai_feedback where resource_id = #{resourceId} order by id desc
+    </select>
+
+    <select id="selectDashboardCounts" resultType="map">
+        select
+          (select count(*) from sys_user) as userCount,
+          (select count(*) from ai_resource) as resourceCount,
+          (select count(*) from ai_generate_task) as taskCount,
+          (select count(*) from ai_api_call_log where date(create_time) = curdate()) as todayCalls
+    </select>
+
+    <select id="selectBehaviorSummary" resultType="map">
+        select
+          (select count(distinct user_id) from ai_behavior_log) as activeUsers,
+          (select coalesce(avg(progress), 0) from ai_learning_path) as completionRate
+    </select>
+
+    <select id="selectWeakPointStats" resultType="map">
+        select p.name as pointName, count(*) as count
+        from ai_mistake m join ai_question q on m.question_id = q.id
+        join ai_knowledge_point p on q.point_id = p.id
+        group by p.id, p.name order by count desc limit 8
+    </select>
+
+    <select id="selectDailyTrend" resultType="map">
+        select date(create_time) as date, count(*) as minutes
+        from ai_behavior_log
+        where create_time &gt;= date_sub(curdate(), interval 6 day)
+        group by date(create_time) order by date
+    </select>
+
+    <insert id="insertBehaviorLog">
+        insert into ai_behavior_log (user_id, behavior_type, resource_id, duration_seconds, create_time)
+        values (#{userId}, #{behaviorType}, #{resourceId}, #{durationSeconds}, sysdate())
+    </insert>
+
+    <select id="selectPracticeStatsByUserId" parameterType="Long" resultType="map">
+        select count(*) as practiceCount,
+               coalesce(avg(case when total &gt; 0 then score * 1.0 / total else 0 end), 0) as accuracy,
+               coalesce(sum(total), 0) as totalQuestions
+        from ai_practice_record where user_id = #{userId}
+    </select>
+
+</mapper>
