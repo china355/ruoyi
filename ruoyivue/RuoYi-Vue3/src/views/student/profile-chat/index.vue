@@ -33,11 +33,11 @@
           type="textarea"
           :rows="2"
           placeholder="例如：我是大二学生，正在学数据结构，红黑树总学不会，每天能学 30 分钟"
-          @keyup.enter.ctrl="handleSend"
+          @keydown.enter="handleEnter"
         />
         <el-button type="primary" :loading="sending" :disabled="!input.trim()" @click="handleSend">发送</el-button>
       </div>
-      <div class="input-tip">按 Ctrl + Enter 发送；对话结束后可到画像看板确认画像内容。</div>
+      <div class="input-tip">Enter 发送，Shift + Enter 换行；对话结束后可到画像看板确认画像内容。</div>
     </el-card>
   </div>
 </template>
@@ -76,6 +76,14 @@ function goBoard() {
   router.push({ path: '/student/profile-board' })
 }
 
+function handleEnter(e) {
+  if (e.shiftKey) {
+    return
+  }
+  e.preventDefault()
+  handleSend()
+}
+
 function handleSend() {
   const text = input.value.trim()
   if (!text || sending.value) {
@@ -88,7 +96,7 @@ function handleSend() {
   chatProfile({ message: text }).then((res) => {
     const data = res.data || {}
     const item = { role: 'assistant', content: data.reply || '' }
-    if (data.profileDelta) {
+    if (data.profileDelta && Object.keys(data.profileDelta).length) {
       item.delta = data.profileDelta
     }
     messages.value.push(item)

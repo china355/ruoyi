@@ -61,11 +61,12 @@ public class AiProfileService
     public Map<String, Object> chatExtract(Long userId, String loginName, String message)
     {
         AiStudentProfile current = getProfile(userId);
+        String previousJson = current.getProfileJson();
         Map<String, String> vars = new HashMap<>();
         vars.put("input", message);
         String raw = llmService.callAgent("profile", vars, "请抽取画像，只输出 JSON。", true, "profile", userId);
         String deltaJson = stripFences(raw);
-        String merged = mergeProfile(current.getProfileJson(), deltaJson);
+        String merged = mergeProfile(previousJson, deltaJson);
         int newVersion = (current.getVersion() == null ? 0 : current.getVersion()) + 1;
         if (current.getId() == null)
         {
@@ -84,15 +85,8 @@ public class AiProfileService
             profileMapper.updateProfile(current);
         }
         Map<String, Object> out = new HashMap<>();
-        out.put("reply", nextQuestion(merged));
-        try
-        {
-            out.put("profileDelta", mapper.readTree(deltaJson));
-        }
-        catch (Exception e)
-        {
-            out.put("profileDelta", mapper.createObjectNode());
-        }
+        out.put("reply", naturalReply(merged, message, userId));
+        out.put("profileDelta", diffProfiles(previousJson, merged));
         out.put("finished", isProfileComplete(merged));
         out.put("version", newVersion);
         return out;
@@ -272,6 +266,76 @@ public class AiProfileService
     }
 
     /** 按缺失维度追问，全部齐全则确认完成 */
+    /** 计算画像实际变化：只保留发生改变的字段，避免把未提及的空占位字段展示给用户 */
+    private Map<String, Object> diffProfiles(String beforeJson, String afterJson)
+    {
+        Map<String, Object> changed = new LinkedHashMap<>();
+        try
+        {
+            JsonNode before = mapper.readTree(beforeJson == null || beforeJson.isBlank() ? EMPTY_PROFILE : beforeJson);
+            JsonNode after = mapper.readTree(afterJson);
+            diffNode("", before, after, changed);
+        }
+        catch (Exception ignored)
+        {
+            // 解析失败时返回空增量，不影响画像保存
+        }
+        return changed;
+    }
+
+    private void diffNode(String prefix, JsonNode before, JsonNode after, Map<String, Object> out)
+    {
+        if (after == null || after.isNull())
+        {
+            return;
+        }
+        if (after.isObject())
+        {
+            Iterator<Map.Entry<String, JsonNode>> it = after.fields();
+            while (it.hasNext())
+            {
+                Map.Entry<String, JsonNode> entry = it.next();
+                String key = prefix.isEmpty() ? entry.getKey() : prefix + "." + entry.getKey();
+                JsonNode beforeChild = before == null || before.isMissingNode() ? null : before.get(entry.getKey());
+                JsonNode afterChild = entry.getValue();
+                if (afterChild != null && afterChild.isObject())
+                {
+                    diffNode(key, beforeChild, afterChild, out);
+                }
+                else if (beforeChild == null || !beforeChild.equals(afterChild))
+                {
+                    out.put(key, mapper.convertValue(afterChild, Object.class));
+                }
+            }
+        }
+        else if (before == null || !before.equals(after))
+        {
+            out.put(prefix, mapper.convertValue(after, Object.class));
+        }
+    }
+
+    /** 画像对话的自然语言回复：模型基于学生最新发言追问缺失信息；失败时退回固定提问 */
+    private String naturalReply(String merged, String message, Long userId)
+    {
+        try
+        {
+            String system = "你是亲切的学习画像采集助手。根据学生最新发言和当前已有画像，用1-3句自然中文回应，"
+                    + "并追问一个最关键的缺失信息（年级、专业、课程、学习目标、基础水平、学习偏好、每日时长、薄弱知识点）。"
+                    + "不要输出 JSON，不要罗列字段，只输出对话文字。";
+            String reply = llmService.chatOnce(system,
+                    "当前画像：" + merged + "\n学生最新发言：" + message, "chat", userId);
+            if (reply != null && !reply.isBlank())
+            {
+                return reply.trim();
+            }
+        }
+        catch (RuntimeException ignored)
+        {
+            // 模型不可用时退回固定提问，保证采集流程不中断
+        }
+        return nextQuestion(merged);
+    }
+
     private String nextQuestion(String profileJson)
     {
         try

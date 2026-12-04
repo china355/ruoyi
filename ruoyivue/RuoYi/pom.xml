@@ -192,6 +192,13 @@
                 <version>${ruoyi.version}</version>
             </dependency>
 
+            <!-- AI业务模块-->
+            <dependency>
+                <groupId>com.ruoyi</groupId>
+                <artifactId>ruoyi-ai</artifactId>
+                <version>${ruoyi.version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
