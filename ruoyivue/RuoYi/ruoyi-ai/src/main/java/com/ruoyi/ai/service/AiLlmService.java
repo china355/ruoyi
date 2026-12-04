@@ -92,6 +92,29 @@ public class AiLlmService
         }
     }
 
+    /**
+     * 直接以 system + user 两条消息调用模型（不走 Agent 模板），
+     * 用于画像对话等需要自然语言回复、而非 JSON 输出的场景。
+     */
+    public String chatOnce(String system, String user, String mockKind, Long userId)
+    {
+        List<Map<String, String>> messages = List.of(
+                LlmClient.msg("system", system),
+                LlmClient.msg("user", user));
+        long start = System.currentTimeMillis();
+        try
+        {
+            LlmClient.ChatResult r = llmClient.chat(messages, null, mockKind, effectiveOptions());
+            logCall(userId, r.totalTokens, System.currentTimeMillis() - start, "SUCCESS");
+            return r.content;
+        }
+        catch (RuntimeException e)
+        {
+            logCall(userId, 0, System.currentTimeMillis() - start, "FAILED");
+            throw e;
+        }
+    }
+
     /** 流式调用辅导 Agent，delta 回调，结束回调 null */
     public String streamTutor(Map<String, String> vars, String question, String historyText,
             Consumer<String> onDelta, Long userId)
